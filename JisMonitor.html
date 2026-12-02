@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JisMonitor — Talabalar jismoniy holatini baholash va monitoring qilish dasturi</title>
+<!--
+  Dastur nomi: "OTM talabalarining jismoniy holatini tanlov fani va sport seksiyalari
+               kesimida baholash va monitoring qilish dasturi" (JisMonitor)
+  Muallif:     Temirov Javohir Zokir o'g'li
+  Tashkilot:   Abu Rayhon Beruniy universiteti Qarshi manzili, Yurisprudensiya va ijtimoiy fanlar kafedrasi
+  Versiya:     1.0 (2026)
+  Til:         HTML5, CSS3, JavaScript (ES6). Tashqi kutubxonalarsiz, internetsiz ishlaydi.
+-->
+<style>
+:root{
+  --bg:#f4f6f9; --card:#fff; --ink:#1d2533; --muted:#667085; --line:#e3e7ee;
+  --pri:#1f6feb; --pri2:#e8f0fe; --ok:#1a7f37; --warn:#b26b00; --bad:#c62828;
+  --g1:#1f6feb; --g2:#e8590c; --g3:#7a869a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:#14306b;color:#fff;padding:14px 18px}
+header h1{margin:0;font-size:19px}
+header p{margin:4px 0 0;font-size:12.5px;opacity:.85}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{border:0;background:none;padding:9px 12px;border-radius:8px;font-size:14px;cursor:pointer;color:var(--muted)}
+nav button.active{background:var(--pri2);color:var(--pri);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:17px}
+.card h3{margin:14px 0 8px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.row label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px;min-width:150px;flex:1}
+input,select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+button.btn{padding:9px 14px;border-radius:8px;border:1px solid var(--pri);background:var(--pri);color:#fff;font-size:14px;cursor:pointer}
+button.btn.sec{background:#fff;color:var(--pri)}
+button.btn.danger{background:#fff;color:var(--bad);border-color:var(--bad)}
+button.btn.sm{padding:5px 9px;font-size:12.5px}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;white-space:nowrap}
+th{background:#f8fafc;font-weight:600;font-size:12.5px;color:var(--muted)}
+td.num,th.num{text-align:right}
+.b5{color:var(--ok);font-weight:700}.b4{color:#2f6f3e;font-weight:600}.b3{color:var(--warn);font-weight:600}.b2{color:var(--bad);font-weight:700}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#eef1f5}
+.pill.t{background:#e8f0fe;color:var(--g1)}.pill.s{background:#fdeee4;color:var(--g2)}.pill.n{background:#eef1f5;color:#4a5568}
+.muted{color:var(--muted);font-size:13px}
+.hidden{display:none}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.stat{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat .v{font-size:22px;font-weight:700}
+.stat .k{font-size:12px;color:var(--muted)}
+canvas{width:100%;max-width:100%;height:auto;display:block}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2533;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media print{nav,header,.noprint,footer{display:none}.card{border:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>JisMonitor</h1>
+  <p>OTM talabalarining jismoniy holatini tanlov fani va sport seksiyalari kesimida baholash va monitoring qilish dasturi</p>
+</header>
+
+<nav id="nav">
+  <button data-tab="talabalar" class="active">Talabalar</button>
+  <button data-tab="natijalar">Test natijalari</button>
+  <button data-tab="hisobot">Hisobot</button>
+  <button data-tab="tahlil">Guruhlar tahlili</button>
+  <button data-tab="meyorlar">Me'yorlar</button>
+  <button data-tab="malumot">Ma'lumotlar</button>
+  <button data-tab="haqida">Dastur haqida</button>
+</nav>
+
+<main>
+<!-- ============ TALABALAR ============ -->
+<section id="tab-talabalar">
+  <div class="card">
+    <h2>Talaba qo'shish</h2>
+    <div class="row">
+      <label>F.I.Sh.<input id="s-name" placeholder="Masalan: Karimov Aziz"></label>
+      <label>Akademik guruh<input id="s-group" placeholder="Masalan: 101-21"></label>
+      <label>Jinsi<select id="s-sex"><option value="E">Erkak</option><option value="A">Ayol</option></select></label>
+      <label>Yoshi<input id="s-age" type="number" min="15" max="40" value="19"></label>
+      <label>Mashg'ulot shakli<select id="s-form">
+        <option value="T">Tanlov fani</option><option value="S">Sport seksiyasi</option><option value="N">Nazorat guruhi</option>
+      </select></label>
+      <button class="btn" id="s-add">Qo'shish</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="margin:0">Talabalar ro'yxati <span class="muted" id="s-count"></span></h2>
+      <input id="s-search" placeholder="Qidirish..." style="max-width:220px">
+    </div>
+    <div class="tbl-wrap"><table id="s-table"></table></div>
+  </div>
+</section>
+
+<!-- ============ NATIJALAR ============ -->
+<section id="tab-natijalar" class="hidden">
+  <div class="card">
+    <h2>Test natijalarini kiritish</h2>
+    <div class="row">
+      <label>Talaba<select id="r-student"></select></label>
+      <label>Bosqich<select id="r-stage">
+        <option value="0">Boshlang'ich (semestr boshi)</option><option value="1">Yakuniy (semestr oxiri)</option>
+      </select></label>
+    </div>
+    <p class="muted">Vaqt ko'rsatkichlarini soniyada (13.4) yoki daqiqa:soniya (12:35) ko'rinishida kiriting.</p>
+    <div class="tbl-wrap"><table id="r-table"></table></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="r-save">Saqlash</button><span class="muted" id="r-overall"></span></div>
+  </div>
+</section>
+
+<!-- ============ HISOBOT ============ -->
+<section id="tab-hisobot" class="hidden">
+  <div class="card">
+    <div class="row noprint" style="margin-bottom:10px">
+      <label>Mashg'ulot shakli<select id="h-form"><option value="">Barchasi</option><option value="T">Tanlov fani</option><option value="S">Sport seksiyasi</option><option value="N">Nazorat guruhi</option></select></label>
+      <label>Jinsi<select id="h-sex"><option value="">Barchasi</option><option value="E">Erkak</option><option value="A">Ayol</option></select></label>
+      <button class="btn sec" onclick="window.print()">Chop etish</button>
+      <button class="btn sec" id="h-csv">Excel (CSV) ga eksport</button>
+    </div>
+    <h2>Talabalar jismoniy tayyorgarligi bo'yicha individual hisobot</h2>
+    <div class="tbl-wrap"><table id="h-table"></table></div>
+    <p class="muted">Umumiy baho — barcha testlar baholarining o'rtacha qiymati. O'sish — yakuniy va boshlang'ich umumiy baho farqi.</p>
+  </div>
+</section>
+
+<!-- ============ TAHLIL ============ -->
+<section id="tab-tahlil" class="hidden">
+  <div class="card">
+    <h2>Mashg'ulot shakllari bo'yicha qiyosiy tahlil</h2>
+    <div class="grid2" id="t-stats"></div>
+  </div>
+  <div class="card">
+    <h3>Umumiy baholar dinamikasi (o'rtacha)</h3>
+    <canvas id="t-chart" width="900" height="360"></canvas>
+  </div>
+  <div class="card">
+    <h3>Testlar kesimida natijalar va statistik ishonchlilik (Styudent t-mezoni, bog'liq tanlanmalar)</h3>
+    <div class="row noprint" style="margin-bottom:10px">
+      <label>Jinsi<select id="t-sex"><option value="E">Erkak</option><option value="A">Ayol</option></select></label>
+    </div>
+    <div class="tbl-wrap"><table id="t-table"></table></div>
+    <p class="muted">X̄ ± σ — o'rtacha qiymat va o'rtacha kvadratik og'ish. O'sish % — natijaning yaxshilanish foizi (vaqt testlarida kamayish yaxshilanish hisoblanadi). p &lt; 0,05 bo'lsa farq statistik ishonchli.</p>
+  </div>
+</section>
+
+<!-- ============ ME'YORLAR ============ -->
+<section id="tab-meyorlar" class="hidden">
+  <div class="card">
+    <h2>Baholash me'yorlari</h2>
+    <p class="muted">Namunaviy me'yorlar berilgan. Kafedrada qabul qilingan me'yorlar asosida o'zgartiring. "5", "4", "3" ustunlari shu bahoni olish uchun kerakli natijani bildiradi. Undan past natija — "2".</p>
+    <div class="tbl-wrap"><table id="m-table"></table></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="m-save">Me'yorlarni saqlash</button>
+      <button class="btn sec" id="m-reset">Namunaviy me'yorlarni tiklash</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MA'LUMOTLAR ============ -->
+<section id="tab-malumot" class="hidden">
+  <div class="card">
+    <h2>Ma'lumotlarni boshqarish</h2>
+    <div class="row">
+      <button class="btn sec" id="d-export">Zaxira nusxa olish (JSON)</button>
+      <label style="max-width:300px">Zaxiradan tiklash<input type="file" id="d-import" accept=".json"></label>
+    </div>
+    <h3>Namunaviy ma'lumotlar</h3>
+    <p class="muted">Dastur imkoniyatlarini ko'rish uchun 3 ta guruh (tanlov fani, sport seksiyasi, nazorat) bo'yicha namunaviy talabalar va natijalar yaratadi.</p>
+    <div class="row">
+      <button class="btn sec" id="d-demo">Namunaviy ma'lumotlarni yuklash</button>
+      <button class="btn danger" id="d-clear">Barcha ma'lumotlarni o'chirish</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HAQIDA ============ -->
+<section id="tab-haqida" class="hidden">
+  <div class="card">
+    <h2>Dastur haqida</h2>
+    <p><b>Nomi:</b> OTM talabalarining jismoniy holatini tanlov fani va sport seksiyalari kesimida baholash va monitoring qilish dasturi (JisMonitor)</p>
+    <p><b>Muallif:</b> Temirov Javohir Zokir o'g'li</p>
+    <p><b>Tashkilot:</b> Abu Rayhon Beruniy universiteti Qarshi manzili, Yurisprudensiya va ijtimoiy fanlar kafedrasi</p>
+    <p><b>Versiya:</b> 1.0 (2026)</p>
+    <p><b>Vazifasi:</b> oliy ta'lim muassasalarida jismoniy tarbiya mashg'ulotlari tanlov fani va sport seksiyalari shaklida tashkil etilganda talabalarning jismoniy tayyorgarlik ko'rsatkichlarini kiritish, me'yorlar asosida avtomatik baholash, semestr boshi va oxiridagi natijalar dinamikasini kuzatish hamda mashg'ulot shakllari samaradorligini statistik usullar yordamida qiyosiy tahlil qilish.</p>
+    <p><b>Imkoniyatlari:</b></p>
+    <ul>
+      <li>talabalar ro'yxatini yuritish (guruh, jins, yosh, mashg'ulot shakli);</li>
+      <li>5 ta nazorat testi bo'yicha natijalarni boshlang'ich va yakuniy bosqichlarda kiritish;</li>
+      <li>erkak va ayol talabalar uchun alohida, tahrirlanadigan me'yorlar asosida 5 ballik tizimda avtomatik baholash;</li>
+      <li>individual o'sish dinamikasini hisoblash;</li>
+      <li>guruhlar bo'yicha o'rtacha qiymat, o'rtacha kvadratik og'ish, o'sish foizi va Styudent t-mezoni (p-qiymat) ni hisoblash;</li>
+      <li>natijalarni diagramma ko'rinishida tasvirlash, chop etish va Excel (CSV) formatiga eksport qilish;</li>
+      <li>ma'lumotlarni zaxiralash va tiklash.</li>
+    </ul>
+    <p><b>Texnik talablar:</b> istalgan zamonaviy veb-brauzer (Chrome, Edge, Firefox, Safari); kompyuter, planshet yoki smartfon; internet talab qilinmaydi.</p>
+  </div>
+</section>
+</main>
+
+<footer>© 2026 Temirov Javohir Zokir o'g'li. JisMonitor v1.0</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ===================== 1. TESTLAR VA NAMUNAVIY ME'YORLAR ===================== */
+// dir: "lower" — natija qancha kichik bo'lsa shuncha yaxshi (vaqt); "higher" — aksincha
+const TESTS = [
+  {id:"run100", name:"100 m ga yugurish", unit:"s", dir:"lower", time:false},
+  {id:"endur",  name:{E:"3000 m ga yugurish", A:"2000 m ga yugurish"}, unit:"daq:s", dir:"lower", time:true},
+  {id:"str",    name:{E:"Turnikda tortilish", A:"Yotgan holda qo'llarni bukib-yozish"}, unit:"marta", dir:"higher", time:false},
+  {id:"jump",   name:"Joyidan uzunlikka sakrash", unit:"sm", dir:"higher", time:false},
+  {id:"flex",   name:"Turgan holda oldinga egilish", unit:"sm", dir:"higher", time:false}
+];
+const DEFAULT_NORMS = {
+  E:{run100:[13.2,13.8,14.3], endur:[720,755,790], str:[15,12,9], jump:[250,235,220], flex:[13,9,6]},
+  A:{run100:[15.7,16.3,17.0], endur:[630,675,710], str:[14,10,7], jump:[195,180,165], flex:[16,11,8]}
+};
+const FORMS = {T:"Tanlov fani", S:"Sport seksiyasi", N:"Nazorat guruhi"};
+const FORM_CLS = {T:"t", S:"s", N:"n"};
+const STAGES = ["Boshlang'ich","Yakuniy"];
+
+/* ===================== 2. MA'LUMOTLARNI SAQLASH ===================== */
+const KEY = "jismonitor_v1";
+let memStore = null;
+function loadDB(){
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch(e) { raw = memStore; }
+  if (!raw) raw = memStore;
+  try { const d = JSON.parse(raw); if (d && d.students) return d; } catch(e) {}
+  return {students:[], norms: JSON.parse(JSON.stringify(DEFAULT_NORMS)), nextId:1};
+}
+function saveDB(){
+  const raw = JSON.stringify(db);
+  memStore = raw;
+  try { localStorage.setItem(KEY, raw); } catch(e) {}
+}
+let db = loadDB();
+
+/* ===================== 3. YORDAMCHI FUNKSIYALAR ===================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const testName = (t, sex) => typeof t.name === "string" ? t.name : t.name[sex];
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1800); }
+
+function parseVal(str, isTime){
+  if (str === null || str === undefined) return null;
+  str = String(str).trim().replace(",", ".");
+  if (str === "") return null;
+  if (isTime && str.includes(":")){
+    const [m, s] = str.split(":");
+    const v = parseFloat(m)*60 + parseFloat(s);
+    return isFinite(v) ? v : null;
+  }
+  const v = parseFloat(str);
+  return isFinite(v) ? v : null;
+}
+function fmtVal(v, isTime){
+  if (v === null || v === undefined) return "";
+  if (isTime){ const m=Math.floor(v/60), s=Math.round(v-m*60); return m+":"+String(s).padStart(2,"0"); }
+  return String(Math.round(v*100)/100);
+}
+const fmt = (x, d=2) => (x===null||!isFinite(x)) ? "—" : x.toFixed(d).replace(".", ",");
+
+/* ===================== 4. BAHOLASH ===================== */
+// Test natijasini me'yor bo'yicha 5 ballik tizimda baholash
+function grade(test, sex, val){
+  if (val === null || val === undefined) return null;
+  const n = db.norms[sex][test.id]; // [5,4,3]
+  if (test.dir === "lower"){
+    if (val <= n[0]) return 5; if (val <= n[1]) return 4; if (val <= n[2]) return 3; return 2;
+  } else {
+    if (val >= n[0]) return 5; if (val >= n[1]) return 4; if (val >= n[2]) return 3; return 2;
+  }
+}
+// Bosqich bo'yicha umumiy baho (barcha kiritilgan testlar o'rtachasi)
+function overall(st, stage){
+  const r = st.results[stage] || {};
+  const gs = TESTS.map(t => grade(t, st.sex, r[t.id])).filter(g => g !== null);
+  return gs.length ? gs.reduce((a,b)=>a+b,0)/gs.length : null;
+}
+// Natijaning yaxshilanish foizi (yo'nalishni hisobga olgan holda)
+function improvePct(test, a, b){
+  if (a === null || b === null || a === undefined || b === undefined || a === 0) return null;
+  return test.dir === "lower" ? (a-b)/a*100 : (b-a)/a*100;
+}
+function gradeCls(g){ return g===null ? "" : "b"+Math.round(g); }
+
+/* ===================== 5. STATISTIKA ===================== */
+function mean(a){ return a.length ? a.reduce((x,y)=>x+y,0)/a.length : null; }
+function sd(a){ if (a.length<2) return null; const m=mean(a); return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1)); }
+// Regulyarlashtirilgan to'liqsiz beta-funksiya (t-taqsimot p-qiymati uchun)
+function lgamma(x){
+  const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];
+  let y=x, tmp=x+5.5; tmp-=(x+0.5)*Math.log(tmp); let ser=1.000000000190015;
+  for (let j=0;j<6;j++) ser+=c[j]/++y;
+  return -tmp+Math.log(2.5066282746310005*ser/x);
+}
+function betacf(a,b,x){
+  const MAXIT=200, EPS=3e-12, FPMIN=1e-300;
+  let qab=a+b, qap=a+1, qam=a-1, c=1, d=1-qab*x/qap;
+  if (Math.abs(d)<FPMIN) d=FPMIN; d=1/d; let h=d;
+  for (let m=1;m<=MAXIT;m++){
+    const m2=2*m; let aa=m*(b-m)*x/((qam+m2)*(a+m2));
+    d=1+aa*d; if (Math.abs(d)<FPMIN) d=FPMIN; c=1+aa/c; if (Math.abs(c)<FPMIN) c=FPMIN; d=1/d; h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+    d=1+aa*d; if (Math.abs(d)<FPMIN) d=FPMIN; c=1+aa/c; if (Math.abs(c)<FPMIN) c=FPMIN; d=1/d;
+    const del=d*c; h*=del; if (Math.abs(del-1)<EPS) break;
+  }
+  return h;
+}
+function ibeta(a,b,x){
+  if (x<=0) return 0; if (x>=1) return 1;
+  const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2) ? bt*betacf(a,b,x)/a : 1-bt*betacf(b,a,1-x)/b;
+}
+// Ikki tomonlama p-qiymat
+function tPvalue(t, df){ return ibeta(df/2, 0.5, df/(df+t*t)); }
+// Bog'liq tanlanmalar uchun Styudent t-mezoni
+function pairedT(x, y){
+  const d = x.map((v,i)=>y[i]-v), n=d.length;
+  if (n<2) return null;
+  const md=mean(d), s=sd(d);
+  if (!s) return {t: md===0?0:Infinity, df:n-1, p: md===0?1:0};
+  const t = md/(s/Math.sqrt(n));
+  return {t, df:n-1, p:tPvalue(Math.abs(t), n-1)};
+}
+
+/* ===================== 6. TALABALAR BO'LIMI ===================== */
+function renderStudents(){
+  const q = $("s-search").value.trim().toLowerCase();
+  const list = db.students.filter(s => !q || s.name.toLowerCase().includes(q) || s.group.toLowerCase().includes(q));
+  $("s-count").textContent = "("+db.students.length+" nafar)";
+  let h = "<tr><th>№</th><th>F.I.Sh.</th><th>Guruh</th><th>Jinsi</th><th>Yoshi</th><th>Mashg'ulot shakli</th><th>Natijalar</th><th></th></tr>";
+  list.forEach((s,i) => {
+    const has0 = Object.keys(s.results[0]||{}).length>0, has1 = Object.keys(s.results[1]||{}).length>0;
+    h += `<tr><td>${i+1}</td><td>${esc(s.name)}</td><td>${esc(s.group)}</td><td>${s.sex==="E"?"Erkak":"Ayol"}</td><td>${s.age||""}</td>
+      <td><span class="pill ${FORM_CLS[s.form]}">${FORMS[s.form]}</span></td>
+      <td class="muted">${has0?"✓ boshl.":"— boshl."} &nbsp; ${has1?"✓ yak.":"— yak."}</td>
+      <td><button class="btn sm sec" data-enter="${s.id}">Natija</button> <button class="btn sm danger" data-del="${s.id}">O'chirish</button></td></tr>`;
+  });
+  if (!list.length) h += `<tr><td colspan="8" class="muted">Talabalar yo'q. Yuqorida qo'shing yoki "Ma'lumotlar" bo'limidan namunaviy ma'lumotlarni yuklang.</td></tr>`;
+  $("s-table").innerHTML = h;
+}
+$("s-add").onclick = () => {
+  const name = $("s-name").value.trim();
+  if (!name){ toast("F.I.Sh. ni kiriting"); return; }
+  db.students.push({id:db.nextId++, name, group:$("s-group").value.trim(), sex:$("s-sex").value,
+    age:parseInt($("s-age").value)||null, form:$("s-form").value, results:[{},{}]});
+  saveDB(); $("s-name").value=""; renderStudents(); toast("Talaba qo'shildi");
+};
+$("s-search").oninput = renderStudents;
+$("s-table").onclick = e => {
+  const del = e.target.dataset.del, ent = e.target.dataset.enter;
+  if (del && confirmDel(del)) { db.students = db.students.filter(s => s.id != del); saveDB(); renderStudents(); toast("O'chirildi"); }
+  if (ent){ showTab("natijalar"); $("r-student").value = ent; renderResultForm(); }
+};
+let pendingDel = null;
+function confirmDel(id){ // brauzer oynasiz ikki bosqichli tasdiqlash
+  if (pendingDel === id){ pendingDel = null; return true; }
+  pendingDel = id; toast("O'chirish uchun yana bir marta bosing"); setTimeout(()=>{ if(pendingDel===id) pendingDel=null; }, 2500);
+  return false;
+}
+
+/* ===================== 7. NATIJALAR BO'LIMI ===================== */
+function renderResultSelect(){
+  const cur = $("r-student").value;
+  $("r-student").innerHTML = db.students.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.group)}, ${FORMS[s.form]})</option>`).join("") || "<option value=''>Talabalar yo'q</option>";
+  if (cur && db.students.some(s=>s.id==cur)) $("r-student").value = cur;
+}
+function renderResultForm(){
+  const st = db.students.find(s => s.id == $("r-student").value);
+  if (!st){ $("r-table").innerHTML = ""; $("r-overall").textContent=""; return; }
+  const stage = +$("r-stage").value, r = st.results[stage] || {};
+  let h = "<tr><th>Test</th><th>O'lchov</th><th>Natija</th><th>Baho</th><th class='muted'>Me'yor (5 / 4 / 3)</th></tr>";
+  TESTS.forEach(t => {
+    const g = grade(t, st.sex, r[t.id]), n = db.norms[st.sex][t.id];
+    h += `<tr><td>${testName(t, st.sex)}</td><td>${t.unit}</td>
+      <td><input data-test="${t.id}" value="${fmtVal(r[t.id], t.time)}" style="width:110px" inputmode="decimal"></td>
+      <td class="${gradeCls(g)}">${g ?? "—"}</td>
+      <td class="muted">${n.map(v=>fmtVal(v,t.time)).join(" / ")}</td></tr>`;
+  });
+  $("r-table").innerHTML = h;
+  const o = overall(st, stage);
+  $("r-overall").innerHTML = o===null ? "" : `Umumiy baho: <b class="${gradeCls(o)}">${fmt(o)}</b>`;
+}
+$("r-student").onchange = renderResultForm;
+$("r-stage").onchange = renderResultForm;
+$("r-save").onclick = () => {
+  const st = db.students.find(s => s.id == $("r-student").value);
+  if (!st) return;
+  const stage = +$("r-stage").value, r = {};
+  let bad = false;
+  document.querySelectorAll("#r-table input[data-test]").forEach(inp => {
+    const t = TESTS.find(x => x.id === inp.dataset.test);
+    const v = parseVal(inp.value, t.time);
+    if (inp.value.trim() !== "" && v === null) bad = true;
+    if (v !== null) r[t.id] = v;
+  });
+  if (bad){ toast("Ba'zi qiymatlar noto'g'ri kiritilgan"); return; }
+  st.results[stage] = r; saveDB(); renderResultForm(); toast("Natijalar saqlandi");
+};
+
+/* ===================== 8. HISOBOT BO'LIMI ===================== */
+function filtered(){
+  const f=$("h-form").value, x=$("h-sex").value;
+  return db.students.filter(s => (!f||s.form===f) && (!x||s.sex===x));
+}
+function renderReport(){
+  const list = filtered();
+  let h = "<tr><th>№</th><th>F.I.Sh.</th><th>Guruh</th><th>Shakl</th>";
+  TESTS.forEach(t => h += `<th class="num">${typeof t.name==="string"?t.name:t.name.E+" / "+t.name.A}<br><span style="font-weight:400">boshl. → yak.</span></th>`);
+  h += "<th class='num'>Umumiy baho<br><span style='font-weight:400'>boshl. → yak.</span></th><th class='num'>O'sish</th></tr>";
+  list.forEach((s,i) => {
+    h += `<tr><td>${i+1}</td><td>${esc(s.name)}</td><td>${esc(s.group)}</td><td><span class="pill ${FORM_CLS[s.form]}">${FORMS[s.form]}</span></td>`;
+    TESTS.forEach(t => {
+      const a=s.results[0][t.id], b=s.results[1][t.id];
+      const ga=grade(t,s.sex,a), gb=grade(t,s.sex,b);
+      h += `<td class="num">${a!==undefined?fmtVal(a,t.time)+" <span class='"+gradeCls(ga)+"'>("+ga+")</span>":"—"} → ${b!==undefined?fmtVal(b,t.time)+" <span class='"+gradeCls(gb)+"'>("+gb+")</span>":"—"}</td>`;
+    });
+    const o0=overall(s,0), o1=overall(s,1), d=(o0!==null&&o1!==null)?o1-o0:null;
+    h += `<td class="num"><span class="${gradeCls(o0)}">${fmt(o0)}</span> → <span class="${gradeCls(o1)}">${fmt(o1)}</span></td>
+      <td class="num ${d>0?"up":d<0?"down":""}">${d===null?"—":(d>0?"+":"")+fmt(d)}</td></tr>`;
+  });
+  if (!list.length) h += `<tr><td colspan="${TESTS.length+6}" class="muted">Ma'lumot yo'q</td></tr>`;
+  $("h-table").innerHTML = h;
+}
+$("h-form").onchange = renderReport; $("h-sex").onchange = renderReport;
+$("h-csv").onclick = () => {
+  const rows = [["F.I.Sh.","Guruh","Jinsi","Yoshi","Mashg'ulot shakli"]];
+  TESTS.forEach(t => { const nm = typeof t.name==="string"?t.name:t.name.E+"/"+t.name.A; rows[0].push(nm+" (boshl.)", "Baho", nm+" (yak.)", "Baho"); });
+  rows[0].push("Umumiy baho (boshl.)","Umumiy baho (yak.)","O'sish");
+  filtered().forEach(s => {
+    const row=[s.name,s.group,s.sex==="E"?"Erkak":"Ayol",s.age||"",FORMS[s.form]];
+    TESTS.forEach(t => { [0,1].forEach(k => { const v=s.results[k][t.id]; row.push(v===undefined?"":fmtVal(v,t.time), v===undefined?"":grade(t,s.sex,v)); }); });
+    const o0=overall(s,0), o1=overall(s,1);
+    row.push(fmt(o0), fmt(o1), (o0!==null&&o1!==null)?fmt(o1-o0):"");
+    rows.push(row);
+  });
+  const csv = "﻿" + rows.map(r => r.map(c => '"'+String(c).replace(/"/g,'""')+'"').join(";")).join("\r\n");
+  download("JisMonitor_hisobot.csv", csv, "text/csv;charset=utf-8");
+};
+function download(name, text, type){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);
+}
+
+/* ===================== 9. TAHLIL BO'LIMI ===================== */
+function renderAnalysis(){
+  // 9.1 Umumiy ko'rsatkichlar kartochkalari
+  let h = "";
+  const chart = [];
+  Object.keys(FORMS).forEach(f => {
+    const grp = db.students.filter(s => s.form===f);
+    const pairs = grp.map(s => [overall(s,0), overall(s,1)]).filter(p => p[0]!==null && p[1]!==null);
+    const a=pairs.map(p=>p[0]), b=pairs.map(p=>p[1]);
+    const m0=mean(a), m1=mean(b), tt=pairedT(a,b);
+    chart.push({f, m0, m1});
+    h += `<div class="stat"><div class="k"><span class="pill ${FORM_CLS[f]}">${FORMS[f]}</span> &nbsp; ${grp.length} nafar talaba</div>
+      <div class="row" style="margin-top:8px;gap:18px">
+        <div><div class="k">Boshlang'ich</div><div class="v">${fmt(m0)}</div></div>
+        <div><div class="k">Yakuniy</div><div class="v">${fmt(m1)}</div></div>
+        <div><div class="k">O'sish</div><div class="v ${m1-m0>0?"up":"down"}">${(m0!==null&&m1!==null)?((m1-m0>0?"+":"")+fmt(m1-m0)):"—"}</div></div>
+      </div>
+      <div class="k" style="margin-top:6px">${tt?`t = ${fmt(tt.t)}; p ${tt.p<0.001?"&lt; 0,001":"= "+fmt(tt.p,3)} — ${tt.p<0.05?"<b class='up'>farq ishonchli</b>":"farq ishonchsiz"}`:"Hisoblash uchun kamida 2 ta to'liq natija kerak"}</div></div>`;
+  });
+  $("t-stats").innerHTML = h;
+  drawChart(chart);
+
+  // 9.2 Testlar kesimidagi jadval
+  const sex = $("t-sex").value;
+  let t = "<tr><th>Test</th><th>Shakl</th><th class='num'>n</th><th class='num'>Boshlang'ich X̄ ± σ</th><th class='num'>Yakuniy X̄ ± σ</th><th class='num'>O'sish %</th><th class='num'>t</th><th class='num'>p</th></tr>";
+  TESTS.forEach(test => {
+    Object.keys(FORMS).forEach((f,fi) => {
+      const grp = db.students.filter(s => s.form===f && s.sex===sex)
+        .map(s => [s.results[0][test.id], s.results[1][test.id]]).filter(p => p[0]!==undefined && p[1]!==undefined);
+      const a=grp.map(p=>p[0]), b=grp.map(p=>p[1]);
+      const m0=mean(a), m1=mean(b), tt=pairedT(a,b), imp=improvePct(test,m0,m1);
+      const ms = (m,s) => m===null ? "—" : (test.time ? fmtVal(m,true)+" ± "+fmt(s??0,1)+" s" : fmt(m)+" ± "+fmt(s??0));
+      t += `<tr>${fi===0?`<td rowspan="3">${testName(test,sex)}, ${test.unit}</td>`:""}
+        <td><span class="pill ${FORM_CLS[f]}">${FORMS[f]}</span></td><td class="num">${a.length}</td>
+        <td class="num">${ms(m0,sd(a))}</td><td class="num">${ms(m1,sd(b))}</td>
+        <td class="num ${imp>0?"up":imp<0?"down":""}">${imp===null?"—":(imp>0?"+":"")+fmt(imp,1)}</td>
+        <td class="num">${tt?fmt(Math.abs(tt.t)):"—"}</td>
+        <td class="num">${tt?(tt.p<0.001?"&lt;0,001":fmt(tt.p,3)):"—"}${tt&&tt.p<0.05?" *":""}</td></tr>`;
+    });
+  });
+  $("t-table").innerHTML = t;
+}
+$("t-sex").onchange = renderAnalysis;
+
+function drawChart(data){
+  const c=$("t-chart"), ctx=c.getContext("2d"), W=c.width, H=c.height;
+  ctx.clearRect(0,0,W,H);
+  const pad={l:50,r:20,t:30,b:50}, cw=W-pad.l-pad.r, ch=H-pad.t-pad.b;
+  const ymin=2, ymax=5, y = v => pad.t + ch - (v-ymin)/(ymax-ymin)*ch;
+  ctx.font="13px system-ui, sans-serif"; ctx.strokeStyle="#e3e7ee"; ctx.fillStyle="#667085";
+  for (let v=2; v<=5; v+=0.5){ ctx.beginPath(); ctx.moveTo(pad.l,y(v)); ctx.lineTo(W-pad.r,y(v)); ctx.stroke(); ctx.fillText(v.toFixed(1),12,y(v)+4); }
+  const colors={T:"#1f6feb",S:"#e8590c",N:"#7a869a"}, gw=cw/data.length, bw=Math.min(60,gw/3.2);
+  data.forEach((d,i) => {
+    const cx = pad.l + gw*i + gw/2;
+    [[d.m0,0.45,-1],[d.m1,1,1]].forEach(([v,alpha,side]) => {
+      if (v===null) return;
+      const x = cx + (side<0 ? -bw-3 : 3);
+      ctx.globalAlpha=alpha; ctx.fillStyle=colors[d.f];
+      ctx.fillRect(x, y(Math.max(v,ymin)), bw, y(ymin)-y(Math.max(v,ymin)));
+      ctx.globalAlpha=1; ctx.fillStyle="#1d2533"; ctx.textAlign="center";
+      ctx.fillText(v.toFixed(2).replace(".",","), x+bw/2, y(Math.max(v,ymin))-6); ctx.textAlign="left";
+    });
+    ctx.fillStyle="#1d2533"; ctx.textAlign="center"; ctx.fillText(FORMS[d.f], cx, H-pad.b+22); ctx.textAlign="left";
+  });
+  ctx.fillStyle="#667085"; ctx.fillText("Och rang — boshlang'ich, to'q rang — yakuniy bosqich", pad.l, 18);
+}
+
+/* ===================== 10. ME'YORLAR BO'LIMI ===================== */
+function renderNorms(){
+  let h = "<tr><th>Test</th><th>Jinsi</th><th>O'lchov</th><th>Yo'nalish</th><th>5</th><th>4</th><th>3</th></tr>";
+  TESTS.forEach(t => ["E","A"].forEach(sx => {
+    const n = db.norms[sx][t.id];
+    h += `<tr><td>${testName(t,sx)}</td><td>${sx==="E"?"Erkak":"Ayol"}</td><td>${t.unit}</td><td class="muted">${t.dir==="lower"?"kamroq — yaxshi":"ko'proq — yaxshi"}</td>
+      ${n.map((v,k)=>`<td><input data-norm="${sx}|${t.id}|${k}" value="${fmtVal(v,t.time)}" style="width:80px"></td>`).join("")}</tr>`;
+  }));
+  $("m-table").innerHTML = h;
+}
+$("m-save").onclick = () => {
+  const nn = JSON.parse(JSON.stringify(db.norms)); let bad=false;
+  document.querySelectorAll("#m-table input[data-norm]").forEach(inp => {
+    const [sx,id,k] = inp.dataset.norm.split("|"), t=TESTS.find(x=>x.id===id);
+    const v=parseVal(inp.value,t.time); if (v===null) bad=true; else nn[sx][id][+k]=v;
+  });
+  if (bad){ toast("Barcha me'yorlarni to'g'ri kiriting"); return; }
+  for (const sx of ["E","A"]) for (const t of TESTS){
+    const n=nn[sx][t.id], ok = t.dir==="lower" ? (n[0]<=n[1]&&n[1]<=n[2]) : (n[0]>=n[1]&&n[1]>=n[2]);
+    if (!ok){ toast(`"${testName(t,sx)}" me'yorlari tartibi noto'g'ri`); return; }
+  }
+  db.norms=nn; saveDB(); toast("Me'yorlar saqlandi");
+};
+$("m-reset").onclick = () => { db.norms=JSON.parse(JSON.stringify(DEFAULT_NORMS)); saveDB(); renderNorms(); toast("Namunaviy me'yorlar tiklandi"); };
+
+/* ===================== 11. MA'LUMOTLAR BO'LIMI ===================== */
+$("d-export").onclick = () => download("JisMonitor_zaxira.json", JSON.stringify(db,null,1), "application/json");
+$("d-import").onchange = e => {
+  const f=e.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload = () => { try { const d=JSON.parse(rd.result); if(!d.students||!d.norms) throw 0; db=d; saveDB(); refreshAll(); toast("Ma'lumotlar tiklandi"); } catch(err){ toast("Fayl noto'g'ri"); } };
+  rd.readAsText(f);
+};
+$("d-clear").onclick = () => { if (!confirmDel("ALL")) return; db={students:[],norms:JSON.parse(JSON.stringify(DEFAULT_NORMS)),nextId:1}; saveDB(); refreshAll(); toast("Barcha ma'lumotlar o'chirildi"); };
+$("d-demo").onclick = () => { generateDemo(); saveDB(); refreshAll(); toast("Namunaviy ma'lumotlar yuklandi"); };
+
+// Takrorlanuvchi tasodifiy sonlar generatori (namunaviy ma'lumot uchun)
+function rng(seed){ return () => { seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }; }
+function generateDemo(){
+  const R=rng(20261127), gauss=()=>{ let u=0,v=0; while(!u)u=R(); while(!v)v=R(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+  const fn=["Aziz","Bekzod","Jasur","Sardor","Otabek","Diyor","Sherzod","Javlon","Ulug'bek","Islom"], fa=["Madina","Dilnoza","Shahnoza","Nilufar","Sevara","Zarina","Gulnora","Malika"];
+  const ln=["Karimov","Rahimov","Tursunov","Nazarov","Yusupov","Qodirov","Ergashev","Saidov","Aliyev","Xolmatov"];
+  // boshlang'ich o'rtacha va har bir shakl uchun o'sish koeffitsienti
+  const base={E:{run100:14.1,endur:785,str:10,jump:226,flex:7}, A:{run100:16.9,endur:705,str:8,jump:168,flex:10}};
+  const spread={run100:0.5,endur:30,str:2.5,jump:12,flex:3};
+  const gain={T:0.55,S:1.0,N:0.12}; // nisbiy samaradorlik
+  const delta={run100:-0.45,endur:-35,str:3,jump:12,flex:3};
+  db.students=[]; db.nextId=1;
+  ["T","S","N"].forEach((f,fi) => {
+    for (let i=0;i<14;i++){
+      const sex = i<9?"E":"A";
+      const nm = ln[(i+fi*3)%ln.length] + (sex==="A"?"a":"") + " " + (sex==="E"?fn[(i+fi)%fn.length]:fa[(i+fi)%fa.length]);
+      const r0={}, r1={};
+      TESTS.forEach(t => {
+        let v0 = base[sex][t.id] + gauss()*spread[t.id];
+        let v1 = v0 + delta[t.id]*gain[f]*(0.6+R()*0.8) + gauss()*spread[t.id]*0.15;
+        const rd = t.id==="run100" ? x=>Math.round(x*10)/10 : x=>Math.round(x);
+        r0[t.id]=Math.max(0,rd(v0)); r1[t.id]=Math.max(0,rd(v1));
+      });
+      db.students.push({id:db.nextId++, name:nm, group:(fi+1)+"0"+(i%2+1)+"-25", sex, age:18+Math.floor(R()*4), form:f, results:[r0,r1]});
+    }
+  });
+}
+
+/* ===================== 12. NAVIGATSIYA ===================== */
+function showTab(name){
+  document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hidden", s.id!=="tab-"+name));
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.tab===name));
+  if (name==="talabalar") renderStudents();
+  if (name==="natijalar"){ renderResultSelect(); renderResultForm(); }
+  if (name==="hisobot") renderReport();
+  if (name==="tahlil") renderAnalysis();
+  if (name==="meyorlar") renderNorms();
+}
+$("nav").onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
+function refreshAll(){ const a=document.querySelector("#nav button.active"); showTab(a?a.dataset.tab:"talabalar"); }
+refreshAll();
+</script>
+</body>
+</html>
