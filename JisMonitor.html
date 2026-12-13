@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JisMonitor — Talabalar jismoniy holatini baholash va monitoring qilish dasturi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f4e8c">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sport o'yinlari">
 <!--
   Dastur nomi: "OTM talabalarining jismoniy holatini tanlov fani va sport seksiyalari
                kesimida baholash va monitoring qilish dasturi" (JisMonitor)
@@ -597,5 +603,6 @@ $("nav").onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.tab
 function refreshAll(){ const a=document.querySelector("#nav button.active"); showTab(a?a.dataset.tab:"talabalar"); }
 refreshAll();
 </script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 </body>
 </html>
